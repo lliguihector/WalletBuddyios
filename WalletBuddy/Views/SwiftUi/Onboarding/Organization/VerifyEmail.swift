@@ -68,8 +68,12 @@ struct VerifyEmail: View {
                     
                     await onboardingVM.verifyEmail()
              
-                  //Set true
-                    navigateToOrganization = true
+                  
+                    
+                    if  onboardingVM.emailVerified {
+                        navigateToOrganization = true
+                    }
+              
                     
                
                 }

@@ -241,7 +241,7 @@ final class ApiService {
     }
            
  
-    // Email Verification Check
+    //MARK: - Email Verification Check
     func checkEmailVerification(withToken token: String) async -> Result<EmailVerificationResponse, APIError> {
 
         guard let url = URL(string: Constants.verifyEmailEndPoint) else {
@@ -352,7 +352,7 @@ final class ApiService {
         }
     }
         
-    //Resend email Verification Link
+    //MARK: - Resend Email Verification Link
     func resendEmailVerification(token: String) async -> Result<APIResponse, APIError>{
         
         guard let url = URL(string: Constants.resendEmailVerificationEndPoint) else {
@@ -413,15 +413,55 @@ final class ApiService {
         
     }
     
+    
+    
+    //MARK: - Fetch industures
+    func fetchIndustries() async -> Result<IndustriesResponse, APIError> {
+
+        guard let url = URL(string: Constants.getIndustriesMetaDataEndPoint) else {
+            return .failure(.invalidURL)
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = 10   // fail fast so the fallback list is used quickly
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse else {
+                return .failure(.networkError(URLError(.badServerResponse)))
+            }
+
+            switch httpResponse.statusCode {
+
+            case 200...299:
+                do {
+                    let decoded = try JSONDecoder().decode(IndustriesResponse.self, from: data)
+                    return .success(decoded)
+                } catch {
+                    return .failure(.decodingError)
+                }
+
+            case 401:
+                return .failure(.unauthorized)
+
+            default:
+                let message = try? JSONDecoder().decode(APIErrorResponse.self, from: data).message
+                return .failure(.serverError(statusCode: httpResponse.statusCode, message: message))
+            }
+
+        } catch {
+            return .failure(.networkError(error))
+        }
+    }
+    
+    
+    
+    
     // MARK: - Create Organization
-    func createOrganization(
-        token: String,
-        name: String,
-        industry: String,
-        email: String,
-        phone: String?,
-        website: String?
-    ) async -> Result<CreateOrganizationResponse, APIError> {
+    func createOrganization(token: String,name: String,industry: String,email: String,phone: String?,website:String?) async -> Result<CreateOrganizationResponse, APIError>{
 
         print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
         print("🏢 CREATE ORGANIZATION REQUEST STARTED")
@@ -662,12 +702,19 @@ final class ApiService {
             )
         }
     }
-    //MARK: -- ADMIN
-    //MARK: -- EMPLOYEE
-    //CHECKIN
-    func sendLocationToDB(withToken token: String, latitude: Double, longitude: Double, device: DeviceCheckInInfo) async -> Result<CheckInResponse, APIError>{
-        
-        guard let url = URL(string:Constants.checkInEndPoint)else{
+
+
+    //MARK: - CLOCK IN
+    func sendLocationToDB(
+        withToken token: String,
+        latitude: Double,
+        longitude: Double,
+        device: DeviceCheckInInfo
+    ) async -> Result<APIResponse, APIError> {
+
+        guard let url = URL(
+            string: Constants.checkInEndPoint
+        ) else {
             return .failure(.invalidURL)
         }
 
@@ -676,67 +723,165 @@ final class ApiService {
             lng: longitude,
             device: device
         )
-        
+
         let httpBody: Data
-        
-        do{
+
+        do {
             httpBody = try JSONEncoder().encode(body)
-        }catch{
+        } catch {
+            print("❌ Encoding error: \(error)")
             return .failure(.encodingError)
         }
-        
+
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.httpBody = httpBody
-      
-        do{
-            let(data, response) = try await URLSession.shared.data(for: request)
-            
-            guard let httpResponse = response as? HTTPURLResponse else{
-                return .failure(.serverError(statusCode: -1, message: "Invalid response"))
+
+        request.setValue(
+            "application/json",
+            forHTTPHeaderField: "Content-Type"
+        )
+
+        request.setValue(
+            "application/json",
+            forHTTPHeaderField: "Accept"
+        )
+
+        request.setValue(
+            "Bearer \(token)",
+            forHTTPHeaderField: "Authorization"
+        )
+
+        do {
+            let (data, response) = try await URLSession.shared.data(
+                for: request
+            )
+
+            guard let httpResponse = response as? HTTPURLResponse else {
+                return .failure(
+                    .serverError(
+                        statusCode: -1,
+                        message: "Invalid server response."
+                    )
+                )
             }
-            
-            //handle unauthorized
-     
-            if httpResponse.statusCode == 401{
+
+            print("📶 Clock-in status: \(httpResponse.statusCode)")
+
+            let decoder = JSONDecoder()
+
+            // Try decoding the API response regardless of status code.
+            let apiResponse = try? decoder.decode(
+                APIResponse.self,
+                from: data
+            )
+
+            if httpResponse.statusCode == 401 {
                 return .failure(.unauthorized)
             }
-            
-            //Handle other server errors 
-            guard (200...299).contains(httpResponse.statusCode)else{
-                
-                if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self,from: data){
-                    return .failure(.serverError(statusCode: httpResponse.statusCode, message: errorResponse.error))
-                }else{
-                    let message = String(data: data, encoding: .utf8) ?? "Unknown error"
-                    return .failure(.serverError(statusCode: httpResponse.statusCode, message: message))
-                }
-              
+
+            guard (200...299).contains(httpResponse.statusCode) else {
+                let message =
+                    apiResponse?.message
+                    ?? String(data: data, encoding: .utf8)
+                    ?? "The server rejected the request."
+
+                print("❌ Clock-in rejected: \(message)")
+
+                return .failure(
+                    .serverError(
+                        statusCode: httpResponse.statusCode,
+                        message: message
+                    )
+                )
             }
-            
-            
-            let decoder = JSONDecoder()
-            decoder.dataDecodingStrategy = .base64
-            let decodedResponse = try decoder.decode(CheckInResponse.self, from: data)
-            return .success(decodedResponse)
-            
-            
-            
-        }catch let decodingError as DecodingError{
-            
-            print("Decoding error: \(decodingError)")
-            return .failure(.decodingError)
-        }catch{
-            print("Network error: \(error)")
+
+            guard let apiResponse else {
+                if let rawJSON = String(data: data, encoding: .utf8) {
+                    print("❌ Unable to decode response: \(rawJSON)")
+                }
+
+                return .failure(.decodingError)
+            }
+
+            return .success(apiResponse)
+
+        } catch {
+            print("❌ Network error: \(error.localizedDescription)")
             return .failure(.networkError(error))
         }
-  
     }
-    //MARK: - CHECKOUT
-    // MARK: - CHECKOUT
+//    func sendLocationToDB(withToken token: String, latitude: Double, longitude: Double, device: DeviceCheckInInfo) async -> Result<APIResponse, APIError>{
+//        
+//        guard let url = URL(string:Constants.checkInEndPoint)else{
+//            return .failure(.invalidURL)
+//        }
+//
+//        let body = CheckInRequest(
+//            lat: latitude,
+//            lng: longitude,
+//            device: device
+//        )
+//        
+//        let httpBody: Data
+//        
+//        do{
+//            httpBody = try JSONEncoder().encode(body)
+//        }catch{
+//            return .failure(.encodingError)
+//        }
+//        
+//        var request = URLRequest(url: url)
+//        request.httpMethod = "POST"
+//        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+//        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+//        request.httpBody = httpBody
+//      
+//        do{
+//            let(data, response) = try await URLSession.shared.data(for: request)
+//            
+//            guard let httpResponse = response as? HTTPURLResponse else{
+//                return .failure(.serverError(statusCode: -1, message: "Invalid response"))
+//            }
+//            
+//            //handle unauthorized
+//     
+//            if httpResponse.statusCode == 401{
+//                return .failure(.unauthorized)
+//            }
+//            
+//            //Handle other server errors 
+//            guard (200...299).contains(httpResponse.statusCode)else{
+//                
+//                if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self,from: data){
+//                    return .failure(.serverError(statusCode: httpResponse.statusCode, message: errorResponse.error))
+//                }else{
+//                    let message = String(data: data, encoding: .utf8) ?? "Unknown error"
+//                    return .failure(.serverError(statusCode: httpResponse.statusCode, message: message))
+//                }
+//              
+//            }
+//            
+//            
+//            let decoder = JSONDecoder()
+//            decoder.dataDecodingStrategy = .base64
+//            let decodedResponse = try decoder.decode(APIResponse.self, from: data)
+//            return .success(decodedResponse)
+//            
+//            
+//            
+//        }catch let decodingError as DecodingError{
+//            
+//            print("Decoding error: \(decodingError)")
+//            return .failure(.decodingError)
+//        }catch{
+//            print("Network error: \(error)")
+//            return .failure(.networkError(error))
+//        }
+//  
+//    }
 
+    // MARK: - CLOCK OUT
     func checkout(firebaseIDToken: String,latitude: Double,longitude: Double,device: DeviceCheckInInfo) async -> Result<APIResponse, APIError> {
 
         guard let url = URL(string: Constants.checkOutEndPoint) else {
@@ -823,115 +968,102 @@ final class ApiService {
             return .failure(.networkError(error))
         }
     }
-    //GET EMPLOYEE RECENT CHECKIN
-    func fetchLastCheckin(token: String) async -> Result<CheckIn, APIError> {
+    
+    //MARK: GET EMPLOYEE RECENT CHECKIN
+    // MARK: - Get Employee Recent Check-In
 
-        // 1️⃣ Create URL
-        guard let url = URL(string: Constants.getRecentCheckInEndPoint) else {
-            print("❌ Invalid URL")
+    func fetchLastCheckin(token: String) async -> Result<LastCheckInResponse, APIError> {
+
+        guard let url = URL(
+            string: Constants.getRecentCheckInEndPoint
+        ) else {
             return .failure(.invalidURL)
         }
 
-        // 2️⃣ Create request
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-
         request.setValue(
             "Bearer \(token)",
             forHTTPHeaderField: "Authorization"
         )
+        request.setValue(
+            "application/json",
+            forHTTPHeaderField: "Accept"
+        )
 
         do {
+            let (data, response) = try await URLSession.shared.data(
+                for: request
+            )
 
-            // 3️⃣ Perform request
-            let (data, response) = try await URLSession.shared.data(for: request)
-
-            // 4️⃣ Validate HTTP response
             guard let httpResponse = response as? HTTPURLResponse else {
-
                 return .failure(
                     .serverError(
                         statusCode: -1,
-                        message: "Invalid response"
+                        message: "Invalid server response."
                     )
                 )
             }
 
             print("📶 HTTP status code: \(httpResponse.statusCode)")
 
-            // 5️⃣ Handle HTTP status codes
-            switch httpResponse.statusCode {
-
-            case 200...299:
-                break
-
-            case 401:
-
-                print("❌ Unauthorized")
-
-                return .failure(.unauthorized)
-
-            default:
-
-                if let errorResponse =
-                    try? JSONDecoder().decode(ErrorResponse.self, from: data) {
-
-                    print("❌ Server error message: \(errorResponse.error)")
-
-                    return .failure(
-                        .serverError(
-                            statusCode: httpResponse.statusCode,
-                            message: errorResponse.error
-                        )
-                    )
-
-                } else {
-
-                    let message =
-                        String(data: data, encoding: .utf8)
-                        ?? "Unknown error"
-
-                    print("❌ Server returned: \(message)")
-
-                    return .failure(
-                        .serverError(
-                            statusCode: httpResponse.statusCode,
-                            message: message
-                        )
-                    )
+            // Handle unsuccessful HTTP responses
+            guard (200...299).contains(httpResponse.statusCode) else {
+                if httpResponse.statusCode == 401 {
+                    return .failure(.unauthorized)
                 }
+
+                // Your backend returns:
+                // { "success": false, "message": "..." }
+                let errorResponse = try? JSONDecoder().decode(
+                    APIResponse.self,
+                    from: data
+                )
+
+                let message =
+                    errorResponse?.message
+                    ?? String(data: data, encoding: .utf8)
+                    ?? "The server rejected the request."
+
+                print("❌ Server error: \(message)")
+
+                return .failure(
+                    .serverError(
+                        statusCode: httpResponse.statusCode,
+                        message: message
+                    )
+                )
             }
 
-            // 6️⃣ Decode successful response
+            // Decode successful response
             let decoder = JSONDecoder()
 
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
-            formatter.locale = Locale(identifier: "en_US_POSIX")
+            let dateFormatter = DateFormatter()
+            dateFormatter.locale = Locale(identifier: "en_US_POSIX")
+            dateFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+            dateFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX"
 
-            decoder.dateDecodingStrategy = .formatted(formatter)
+            decoder.dateDecodingStrategy = .formatted(dateFormatter)
 
             do {
+                let response = try decoder.decode(
+                    LastCheckInResponse.self,
+                    from: data
+                )
 
-                let checkin = try decoder.decode(CheckIn.self, from: data)
-
-                return .success(checkin)
-
+                return .success(response)
             } catch {
-
-                if let jsonString = String(data: data, encoding: .utf8) {
-                    print("❌ Decoding error. Raw JSON: \(jsonString)")
+                if let json = String(data: data, encoding: .utf8) {
+                    print("❌ Raw JSON: \(json)")
                 }
 
-                print("❌ Decoding error: \(error.localizedDescription)")
+                print("❌ Decoding error: \(error)")
 
                 return .failure(.decodingError)
             }
 
         } catch {
-
             print("❌ Network error: \(error.localizedDescription)")
-
             return .failure(.networkError(error))
         }
     }

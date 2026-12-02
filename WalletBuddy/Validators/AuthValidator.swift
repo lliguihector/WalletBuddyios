@@ -71,7 +71,7 @@ struct AuthValidator{
         guard !password.isEmpty else{
             return .failure("Please enter your password")
         }
-        guard password.count >= 8 else{
+        guard password.count >= 8 else{ //API also validates for 8 characters 
             return .failure("Password must be at least 6 characters.")
         }
         return .success

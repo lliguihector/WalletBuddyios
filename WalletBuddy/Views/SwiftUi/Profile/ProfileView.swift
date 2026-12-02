@@ -165,7 +165,11 @@ struct ProfileView: View {
                             .font(.headline)
                             .padding(.leading,4)
                         
-                        infoRow(label: "Email Verified", value: appViewModel.userSession.user?.emailVerified ?? false ? "Yes" : "No", icon: "checkmark.seal.fill",  showChevron: false)
+                        let isEmailVerified = appViewModel.userSession.user?.emailVerified ?? false
+                        
+                        infoRow(label: "Email Verified", value: isEmailVerified ? "Yes" : "No", icon: isEmailVerified
+                                ? "checkmark.seal.fill"
+                                : "xmark.seal.fill",   iconColor: isEmailVerified ? .green : .red,  showChevron: false)
                         
                     }
                     .padding(.horizontal)
@@ -269,10 +273,10 @@ struct ProfileView: View {
     
     // MARK: - Info Row Component
     @ViewBuilder
-    func infoRow(label: String, value: String, icon: String, showChevron: Bool = false) -> some View {
+    func infoRow(label: String, value: String, icon: String, iconColor: Color = .amazingBlue, showChevron: Bool = false) -> some View {
         HStack {
             Image(systemName: icon)
-                .foregroundColor(Color.amazingBlue)
+                .foregroundColor(iconColor)
                 .frame(width: 24)
             Text(label)
                 .fontWeight(.medium)

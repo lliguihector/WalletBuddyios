@@ -55,7 +55,7 @@ struct Organization: Codable, Identifiable{
     
     let id: String
     let name: String
-    let industry: Industry
+    let industry: String
     let email: String
     let phone: String?
     let website: String?
@@ -151,17 +151,3 @@ enum OnboardingStatus: String, Codable{
     case completed = "completed"
 }
 
-enum Industry: String, Codable,CaseIterable{
-    case retail = "Retail"
-    case SoftwareAndTechnology = "Software & Technology"
-    case healthCare = "Healthcare"
-    case technology = "Technology"
-    case finance = "Finance"
-    case contruction = "Contruction"
-    case hospetaloty = "Hospitality"
-    case education = "Education"
-    case transportation = "Transportation"
-    case manufacturing = "Manufacturing"
-    case professionalServices = "Professional Services"
-    case other = "Other"
-}

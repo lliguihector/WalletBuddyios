@@ -70,6 +70,8 @@ class HomeViewModel: ObservableObject{
         do{
             //Get Firebase ID token
             guard let idToken = try await firebaseService.getIDToken(forceRefresh: true)else{
+                
+                lastCheckin = nil
                 showFailureAlert = true
                 errorMessage = "Authentication failed. Please log in again."
                 return
@@ -79,13 +81,29 @@ class HomeViewModel: ObservableObject{
             
             //Handle result
             switch result{
-            case .success(let checkIn):
-                self.lastCheckin = checkIn
-                self.showFailureAlert = false
-                self.errorMessage = nil
-                print("\(checkIn)")
+            case .success(let response):
                 
+                guard response.success else{
+                    lastCheckin = nil
+                    showFailureAlert = true
+                    errorMessage = response.message
+                    return
+                }
+                guard let checkin = response.checkin else{
+                    lastCheckin = nil
+                    showFailureAlert = true
+                    errorMessage = response.message
+                    return
+                }
+                
+                
+                lastCheckin = checkin
+                showFailureAlert = false
+                errorMessage = nil
+ 
             case .failure(let error):
+                lastCheckin = nil
+                showFailureAlert = true
                 self.showFailureAlert = true
                 switch error{
                 case .invalidURL:
@@ -105,6 +123,7 @@ class HomeViewModel: ObservableObject{
                 }
             }
         }catch{
+            lastCheckin = nil
             showFailureAlert = true
             errorMessage = "Unexpected error: \(error.localizedDescription)"
         }
@@ -215,7 +234,7 @@ class HomeViewModel: ObservableObject{
         //RESET
         showSuccessAlert = false
         showFailureAlert = false
-        successMessage = ""
+        successMessage = nil
         errorMessage = nil
         
         defer {
@@ -253,27 +272,42 @@ class HomeViewModel: ObservableObject{
             let result = await apiService.sendLocationToDB(withToken: idToken,latitude: latitude,longitude: longitude,device: device)
 
             switch result {
-                case .success(let checkIn):
-       
-                showFailureAlert = false
-                errorMessage = nil
-                successMessage = "\(checkIn.message)"
-                showSuccessAlert = true
-                
+                case .success(let response):
+
+                if response.success{
+                    //API returned success: true
+                    showFailureAlert = false
+                    errorMessage = nil
+                    
+                    successMessage = response.message
                     showSuccessAlert = true
-                    errorMessage = nil //Clear any previous errors
-    
-                case .failure(let error):
-  
-                  showFailureAlert = true
-            
+                    
+                    //refresh most recent check-in
+                    //await fetchLastCheckin() CAT
+                }else{
+                    //API retuened success: false
+                    showSuccessAlert = false
+                    successMessage = nil
+                    
+                    errorMessage = response.message
+                    showFailureAlert = true
+                    
+                    
+                }
                 
-                //Map error to user-friendly message
+            case .failure(let error):
+              
+                showSuccessAlert = false
+                successMessage = nil
+                showFailureAlert = true
+                
+                
+                
                 switch error{
                 case .invalidURL:
                     errorMessage = "Something went wrong with the server URL."
                 case .encodingError:
-                errorMessage = "Failure to encode request body."
+                    errorMessage = "Failure to encode request body."
                 case .decodingError:
                     errorMessage = "Could not understand the server response"
                 case .networkError(let err):
@@ -289,6 +323,7 @@ class HomeViewModel: ObservableObject{
             
         }catch{
             showSuccessAlert = false
+            successMessage = nil
             showFailureAlert = true
             errorMessage =
                 "Unexpected error: \(error.localizedDescription)"

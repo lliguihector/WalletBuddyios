@@ -16,21 +16,6 @@
         @State private var navigateToOrganizationLocation = false
             //MARK: Piker List
         
-
-        private let industries = [
-            "Construction",
-            "Education",
-            "Finance",
-            "Government",
-            "Healthcare",
-            "Hospitality",
-            "Information Technology",
-            "Manufacturing",
-            "Retail",
-            "Transportation",
-            "Utilities",
-            "Other"
-        ]
         
         //MARK: TextField
         enum Field:Hashable{
@@ -100,9 +85,9 @@
                                 Picker("Select Industry", selection: $onboardingVM.industry) {
                                     Text("Select Industry")
                                         .tag("")
-                                    ForEach(industries, id: \.self) { industry in
-                                        Text(industry)
-                                            .tag(industry)
+                                    ForEach(onboardingVM.industries) { industry in
+                                        Text(industry.label)
+                                            .tag(industry.value)
                                     }
                                 }
                                 .pickerStyle(.menu)
@@ -247,10 +232,12 @@
     //
     //        }
             
-            
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
+            .task{
+                await onboardingVM.loadIndustries()
+            }
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 2) {

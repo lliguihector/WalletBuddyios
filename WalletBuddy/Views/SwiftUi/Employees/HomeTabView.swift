@@ -48,59 +48,63 @@ struct HomeTabView: View {
     
     //MARK: BODY
     var body: some View {
-        ZStack {
-            Color(UIColor.systemGroupedBackground)
-                .ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 12) {
-                    greetingSection
-                    checkInOutCardSection
-                    currentlyOnSiteSection
+        
+        //Navigation Bar
+            ZStack {
+                Color(UIColor.systemGroupedBackground)
+                    .ignoresSafeArea()
+                ScrollView {
+                    VStack(spacing: 12) {
+//                        3
+                        checkInOutCardSection
+                        currentlyOnSiteSection
+                    }
+                    .padding(.vertical)
                 }
-                .padding(.vertical)
-            }
-      
-            .task {
-                await homeVM.fetchLastCheckin() // ✅ Fetch on appear
-                await homeVM.loadCheckedInUsers()
-            }
-            // MARK: - Offline Banner
-            if !networkMonitor.isConnected {
-                VStack {
-                    Text("No Internet Connection")
-                        .foregroundColor(.white)
-                        .padding()
-                        .frame(maxWidth: .infinity)
-                        .background(Color.red)
-                    Spacer()
+          
+                .task {
+                    await homeVM.fetchLastCheckin() // ✅ Fetch on appear
+                    await homeVM.loadCheckedInUsers()
                 }
-                .transition(.move(edge: .top))
-                .zIndex(1)
-            }
-            //MARK: - Loading Spinner
-            if homeVM.isLoading {
-                LoadingSpinnerView()
-                    .transition(.opacity)
-                    .zIndex(2)
-            }
-            
-            //MARK: - Toast
-            if showToast, let message = toastMessage {
-                VStack{
-                    Spacer()
-                    
-                    WBToast(message: message, isError: toastIsError)
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal,16)
-                        .padding(.bottom, 12)
+                // MARK: - Offline Banner
+                if !networkMonitor.isConnected {
+                    VStack {
+                        Text("No Internet Connection")
+                            .foregroundColor(.white)
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .background(Color.red)
+                        Spacer()
+                    }
+                    .transition(.move(edge: .top))
+                    .zIndex(1)
+                }
+                //MARK: - Loading Spinner
+                if homeVM.isLoading {
+                    LoadingSpinnerView()
+                        .transition(.opacity)
+                        .zIndex(2)
+                }
                 
+                //MARK: - Toast
+                if showToast, let message = toastMessage {
+                    VStack{
+                        Spacer()
+                        
+                        WBToast(message: message, isError: toastIsError)
+                            .frame(maxWidth: .infinity)
+                            .padding(.horizontal,16)
+                            .padding(.bottom, 12)
+                    
+                    }
+                    .zIndex(3)
+                    .allowsHitTesting(false)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                .zIndex(3)
-                .allowsHitTesting(false)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-        }//end ZStack
-        .animation(.easeInOut(duration: 0.3  ), value: showToast)
+         
+            .animation(.easeInOut(duration: 0.3  ), value: showToast)
+    
     }
 
 
@@ -124,7 +128,7 @@ struct HomeTabView: View {
             
         }else{
             status = "Completed"
-            statusColor = .gray
+            statusColor = .secondary
             statusIcon = "checkmark.circle.fill"
             
         //HELLO KITTY
@@ -276,7 +280,7 @@ private extension HomeTabView {
             Text(
                 lastCheckin.status == .active
                     ? "Current Shift"
-                    : "Last Shift"
+                    : "Recent Shift"
             )
             .font(.headline)
             .foregroundStyle(.primary)
@@ -517,11 +521,11 @@ private extension HomeTabView {
             .padding(.vertical, 10)
             .foregroundStyle(.red)
             .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.red.opacity(0.12))
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.white.opacity(0.12))
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: 8)
                     .stroke(
                         Color.red.opacity(0.5),
                         lineWidth: 1
@@ -554,7 +558,7 @@ private extension HomeTabView {
 
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.blue)
             }
             .foregroundStyle(.blue)
             .contentShape(Rectangle())
@@ -672,10 +676,17 @@ private extension HomeTabView{
             
             // Section Header
             HStack {
-                Text("Currently On Site")
+                Text("On Site Now")
                     .font(.headline)
                     .foregroundStyle(.primary)
                 
+                Text(
+                         homeVM.users.count == 1
+                             ? "1 person"
+                             : "\(homeVM.users.count) people"
+                     )
+                     .font(.caption2.weight(.medium))
+                     .foregroundStyle(.secondary)
                 Spacer()
                 
                 Button {
@@ -738,11 +749,7 @@ private extension HomeTabView{
                                         // White background for transparent PNG images
                                         Circle()
                                             .fill(
-                                                Color(
-                                                    red: 0.97,
-                                                    green: 0.96,
-                                                    blue: 0.93
-                                                )
+                                                Color(UIColor.systemGroupedBackground)
                                             )
                                         // Profile image
                                         AsyncImage(

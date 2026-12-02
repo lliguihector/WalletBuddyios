@@ -77,7 +77,7 @@ private extension OrganizationDetailsView {
                         Image(systemName: "building.2.fill")
                             .font(.caption)
                         
-                        Text(organization?.industry.rawValue ?? "N/A")
+                        Text(organization?.industry ?? "N/A")
                             .font(.caption)
                             .fontWeight(.medium)
                     }
@@ -258,7 +258,7 @@ private extension OrganizationDetailsView {
                 Text("Industry")
                     .font(.headline)
                 
-                Text(organization?.industry.rawValue ?? "Not provided")
+                Text(organization?.industry ?? "Not provided")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

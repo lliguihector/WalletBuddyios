@@ -7,18 +7,21 @@
 import Foundation
 
 
+
+
+struct LastCheckInResponse: Codable{
+    let success: Bool
+    let message: String
+    let checkin: CheckIn?
+}
+
+
 enum CheckinStatus: String,Codable{
 case active
 case completed
     
 }
 
-
-struct CheckInResponse: Codable{
-    let success: Bool
-    let message: String
-
-}
 
 //to store device information 
 struct DeviceCheckInInfo: Codable{

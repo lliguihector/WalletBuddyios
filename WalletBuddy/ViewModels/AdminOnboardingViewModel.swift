@@ -16,7 +16,7 @@ class AdminOnboardingViewModel: ObservableObject{
     //MARK: - DEPENDENCIES
     private var apiService = ApiService.shared
     private var firebaseAuthService = FirebaseAuthManager.shared
-    
+    private var industriesLoaded = false
     //MARK: - UI Error messages
     @Published var firstNameError: String? = nil
     @Published var lastNameError: String? = nil
@@ -49,6 +49,9 @@ class AdminOnboardingViewModel: ObservableObject{
     @Published var password = ""
     @Published var confirmPassword = ""
 
+    
+    
+    @Published var industries: [Industry] = Industry.fallback
     //MARK: - Organization Inforomation
     @Published var organizationName = ""
     @Published var industry: String = ""
@@ -126,68 +129,40 @@ class AdminOnboardingViewModel: ObservableObject{
 
     //MARK: - Verify Email
     func verifyEmail()async{
-        
-        
         isLoading = true
         defer {isLoading = false}
-        
         
         do{
             //Get Firebase ID token
             guard let idToken = try await firebaseAuthService.getIDToken(forceRefresh: true)else{
                 errorMessage = "Authentication failed. Please log in again."
                 showAlert = true
-           
                 return
             }
-            
             let result = await apiService.checkEmailVerification(withToken: idToken)
-
-            
             switch result {
 
             case .success(let response):
 
-                if response.emailVerified {
-
-                    // Email verified successfully
-                    emailVerified = true
-                    
-                    
-                    
-                    // Move to next onboarding step
-                    // navigationRouter.push(.organizationSetup)
-                    
-              
-
-                } else {
-
-                    // Email not verified yet
-            
+                //Always keep state in sync with the last check
+                emailVerified = response.emailVerified
+                
+                if !response.emailVerified {
                     alertTitle = "Verification Required"
-                    errorMessage = response.message ?? "Please verify your email to continue."
+                    errorMessage = response.message ?? "Please check your email and verify your account."
                     showAlert = true
+                    
                 }
-
-
             case .failure(let error):
-
+                emailVerified = false
                 handleAPIError(error)
             }
-
-
-         
-            
-            
-            
         }catch{
-         
+            emailVerified = false
             alertTitle = "Error"
             errorMessage = "Unexpected error: \(error.localizedDescription)"
             showAlert = true
         }
-        
-        
     }
     //MARK: - Resend Email Verification
     func resendEmailVerification()async{
@@ -219,6 +194,26 @@ class AdminOnboardingViewModel: ObservableObject{
             alertTitle = "Error"
             errorMessage = "Unexpected error: \(error.localizedDescription)"
             showAlert = true
+        }
+    }
+    
+    
+    //MARK: - Load industures
+
+
+    func loadIndustries() async {
+        print("loadIndustries called")
+
+        let result = await apiService.fetchIndustries()
+
+        switch result {
+        case .success(let response):
+            print("Industries loaded: \(response.industries.count)")
+            if !response.industries.isEmpty {
+                industries = response.industries
+            }
+        case .failure(let error):
+            print("Failed to load industries: \(error)")
         }
     }
     
@@ -274,11 +269,9 @@ class AdminOnboardingViewModel: ObservableObject{
                 alertTitle = "Error"
                 errorMessage = "Unexpected error: \(error.localizedDescription)"
                 showAlert = true
+                return false
             }
-    
-        
-        
-        return true
+  
     }
     
     

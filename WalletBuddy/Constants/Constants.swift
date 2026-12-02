@@ -11,13 +11,14 @@ struct Constants {
     
     
    static let apiBaseURL = "https://determitapi-709b9bad1b56.herokuapp.com"
-  //static let apiBaseURL = "http://localhost:3000"
+//  static let apiBaseURL = "http://localhost:3000"
     
     //MARK: LOGIN/LOGOUT/STATE
 static let checkInOrCreateEndPoint = "\(apiBaseURL)/user/check-or-create"
 static let registerAdmin = "\(apiBaseURL)/user/auth/register-admin"
 static let verifyEmailEndPoint = "\(apiBaseURL)/user/api/auth/check-email-verification"
 static let resendEmailVerificationEndPoint = "\(apiBaseURL)/user/api/auth/resend-email-verification"
+    static let getIndustriesMetaDataEndPoint = "\(apiBaseURL)/meta/industries"
 static let createOrganizationEndPoint = "\(apiBaseURL)/organization/api/organizations"
 static let uploadImageEndPoint = "\(apiBaseURL)/organization/:organizationId/logo/upload-url"
     
