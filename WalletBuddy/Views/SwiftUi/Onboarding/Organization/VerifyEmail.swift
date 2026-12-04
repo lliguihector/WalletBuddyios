@@ -11,6 +11,8 @@ struct VerifyEmail: View {
     @EnvironmentObject var onboardingVM: AdminOnboardingViewModel
     @EnvironmentObject var appViewModel: AppViewModel
 
+    @Environment(\.scenePhase) private var scenePhase
+    
     
     @State private var navigateToOrganization = false
 
@@ -62,18 +64,10 @@ struct VerifyEmail: View {
             Button{
                 //TODO: Refresh Firebase user and check if email is verified
                 
-                
                 Task {
                     
                     
-                    await onboardingVM.verifyEmail()
-             
-                  
-                    
-                    if  onboardingVM.emailVerified {
-                        navigateToOrganization = true
-                    }
-              
+                    await checkVerification(silent: false)
                     
                
                 }
@@ -145,6 +139,20 @@ struct VerifyEmail: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
+        //Silent email verification runs when screen appears
+        
+        .task{
+            await checkVerification(silent: true)
+        }
+       //Silent email verification runs when app returns
+        .onChange(of: scenePhase) { _, newPhase in               // <-- add: runs when app returns
+            if newPhase == .active {
+                Task { await checkVerification(silent: true) }
+            }
+        }
+        
+        
+        
         .toolbar {
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 2) {
@@ -174,6 +182,17 @@ struct VerifyEmail: View {
             Text(onboardingVM.errorMessage ?? "Something went wrong.")
         }
         
+    }
+    
+    //New helper fucntion
+    private func checkVerification(silent: Bool) async {
+        guard !navigateToOrganization else { return }   // already moving on
+
+        await onboardingVM.verifyEmail(silent: silent)
+
+        if onboardingVM.emailVerified {
+            navigateToOrganization = true
+        }
     }
 }
 

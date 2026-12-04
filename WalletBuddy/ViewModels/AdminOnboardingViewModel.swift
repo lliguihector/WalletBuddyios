@@ -126,17 +126,36 @@ class AdminOnboardingViewModel: ObservableObject{
         }
         
     }
-
+private var isCheckingEmail = false
+    
     //MARK: - Verify Email
-    func verifyEmail()async{
-        isLoading = true
-        defer {isLoading = false}
+    func verifyEmail(silent: Bool = false)async{
         
+        //Don't run two checks at once (appear + foreground can overlap)
+        
+        guard !isCheckingEmail else {return}
+        
+        isCheckingEmail = true
+        defer {isCheckingEmail = false}
+        
+        
+        //Only show spinner when not silent
+        if !silent {isLoading = true}
+        defer{if !silent {isLoading = false}}
+        
+        
+
         do{
             //Get Firebase ID token
             guard let idToken = try await firebaseAuthService.getIDToken(forceRefresh: true)else{
-                errorMessage = "Authentication failed. Please log in again."
-                showAlert = true
+                emailVerified = false
+                
+                if !silent{
+                    alertTitle = "Authentication Failed"
+                    errorMessage = "Authentication failed. Please log in again."
+                    showAlert = true
+                }
+                
                 return
             }
             let result = await apiService.checkEmailVerification(withToken: idToken)
@@ -147,7 +166,8 @@ class AdminOnboardingViewModel: ObservableObject{
                 //Always keep state in sync with the last check
                 emailVerified = response.emailVerified
                 
-                if !response.emailVerified {
+                if !response.emailVerified && !silent{
+                    
                     alertTitle = "Verification Required"
                     errorMessage = response.message ?? "Please check your email and verify your account."
                     showAlert = true
@@ -155,13 +175,19 @@ class AdminOnboardingViewModel: ObservableObject{
                 }
             case .failure(let error):
                 emailVerified = false
-                handleAPIError(error)
+                if !silent{
+                    handleAPIError(error)
+                }
+               
             }
         }catch{
             emailVerified = false
-            alertTitle = "Error"
-            errorMessage = "Unexpected error: \(error.localizedDescription)"
-            showAlert = true
+            if !silent {
+                alertTitle = "Error"
+                errorMessage = "Unexpected error: \(error.localizedDescription)"
+                showAlert = true
+            }
+         
         }
     }
     //MARK: - Resend Email Verification

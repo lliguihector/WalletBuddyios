@@ -13,6 +13,9 @@
         @EnvironmentObject var onboardingVM: AdminOnboardingViewModel
         @EnvironmentObject var appViewModel: AppViewModel
 
+        
+        
+        //@State used in small data owned by the view
         @State private var navigateToOrganizationLocation = false
             //MARK: Piker List
         
@@ -225,13 +228,13 @@
             
             
             //MARK: Navigat to Next
-    //        .navigationDestination(isPresented: $navigateToVerifyEmail) {
-    //            VerifyEmail()
-    //                .environmentObject(onboardingVM)
-    //                .environmentObject(appViewModel)
-    //
-    //        }
-            
+            .navigationDestination(isPresented: $navigateToOrganizationLocation) {
+                SetLocation()
+                    .environmentObject(onboardingVM)
+                    .environmentObject(appViewModel)
+    
+            }
+            //MARK: Navigation Modafiers
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
