@@ -87,6 +87,9 @@ class AddressSearchService: NSObject, ObservableObject, @preconcurrency MKLocalS
                     .compactMap { $0 }
                     .joined(separator: " ")
 
+                
+                
+                //Place Result Model needed in order to send to database 
                 return PlaceResult(
                     name: suggestion.title,
                     formattedAddress: [suggestion.title, suggestion.subtitle]
