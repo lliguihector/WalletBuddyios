@@ -64,18 +64,23 @@ struct SetLocation: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 16)
             
-   
-            // MARK: Location button +  Bottom Panel
-                 VStack {
-                    Spacer()
-                     
-                     HStack{
-                         Spacer()
-                         locationButton
-                     }
-                     bottomPanel
-   
-                 }
+
+            //MARK: Location button + bottom panel
+            VStack(spacing: 0) {
+                Spacer()
+
+                if !searchFocused {
+                    VStack(spacing: 0) {
+                        HStack {
+                            Spacer()
+                            locationButton
+                        }
+                        bottomPanel
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: searchFocused)
         }
 
         
@@ -157,21 +162,35 @@ struct SetLocation: View {
     }
     
     //MARK: Current Location Button
-    
-    private var locationButton: some View{
-        
-           //Center location button
-               Button{
-                   useCurrentLocation()
-               }label: {
-                   Image(systemName: "location.fill")
-                       .font(.title3)
-                       .padding(12)
-                       .background(.regularMaterial)
-                       .clipShape(Circle())
-               }
-               .padding(12)
-           }
+    private var locationButton: some View {
+
+        Button {
+            useCurrentLocation()
+        } label: {
+            Image(systemName: "location")
+                .font(.title3)
+                .foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+                .frame(width: 48, height: 48)
+                .background(
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(colorScheme == .dark ? Color.black : Color.white)
+                        .shadow(
+                            color: .black.opacity(colorScheme == .dark ? 0.25 : 0.15),
+                            radius: 6, x: 0, y: 2
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(
+                            colorScheme == .dark
+                                ? Color.white.opacity(0.15)
+                                : Color.black.opacity(0.08),
+                            lineWidth: 1
+                        )
+                )
+        }
+        .padding(12)
+    }
   
     
     //MARK: -- Sugestions List
@@ -289,28 +308,35 @@ struct SetLocation: View {
         .opacity(selectedPlace == nil ? 0.5 : 1)
     }
         .padding(20)
-           .frame(maxWidth: .infinity)
-           .environment(\.colorScheme, .dark)     // black panel: makes .primary white, .secondary light gray
-           .background {
-               UnevenRoundedRectangle(
-                   topLeadingRadius: 24,
-                   bottomLeadingRadius: 0,
-                   bottomTrailingRadius: 0,
-                   topTrailingRadius: 24
-               )
-               .fill(Color.black)
-               .overlay(
-                    UnevenRoundedRectangle(
-                        topLeadingRadius: 24,
-                        bottomLeadingRadius: 0,
-                        bottomTrailingRadius: 0,
-                        topTrailingRadius: 24
-                    )
-                    .stroke(Color.white.opacity(0.12), lineWidth: 1)   // hairline edge, visible in dark mode
+        .frame(maxWidth: .infinity)
+        .background {
+            UnevenRoundedRectangle(
+                topLeadingRadius: 24,
+                bottomLeadingRadius: 0,
+                bottomTrailingRadius: 0,
+                topTrailingRadius: 24
+            )
+            .fill(colorScheme == .dark ? Color.black : Color.white)
+            .overlay(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 24,
+                    bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 0,
+                    topTrailingRadius: 24
                 )
-                .shadow(color: .black.opacity(0.25), radius: 12, x: 0, y: -4)   // negative y casts the shadow upward
-               .ignoresSafeArea(edges: .bottom)   // black extends under the home indicator
-           }
+                .stroke(
+                    colorScheme == .dark
+                        ? Color.white.opacity(0.12)
+                        : Color.black.opacity(0.08),
+                    lineWidth: 1
+                )
+            )
+            .shadow(
+                color: .black.opacity(colorScheme == .dark ? 0.25 : 0.15),
+                radius: 12, x: 0, y: -4
+            )
+            .ignoresSafeArea(edges: .bottom)
+        }
         
     }
     
