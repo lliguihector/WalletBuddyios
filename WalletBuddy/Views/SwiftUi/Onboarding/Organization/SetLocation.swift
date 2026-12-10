@@ -63,12 +63,22 @@ struct SetLocation: View {
    
                 .padding(.horizontal, 24)
                 .padding(.top, 16)
- 
+            
+   
+            // MARK: Location button +  Bottom Panel
+                 VStack {
+                    Spacer()
+                     
+                     HStack{
+                         Spacer()
+                         locationButton
+                     }
+                     bottomPanel
+   
+                 }
         }
+
         
-        bottomPanel
-            .padding(.horizontal, 24)
-            .padding(.bottom, 16)
         //.onAppear is a view lifecycle modifier that executes code when a view appears on the screen.
         .onAppear{
             //Ask user for location permission 
@@ -85,12 +95,8 @@ struct SetLocation: View {
             //MARK: - Progress indicator
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 2) {
-                    Text("Set Organization Location")
+                    Text("Organization Location")
                         .font(.subheadline).fontWeight(.semibold)
-//                    
-//                    Text("Search your address and position the pin on your workplace.")
-//                        .font(.caption2)
-//                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -118,12 +124,11 @@ struct SetLocation: View {
             }
         }
         .padding()
-        .background(Color(.tertiarySystemBackground).opacity(0.80))
-               .clipShape(RoundedRectangle(cornerRadius: 28))
-               .overlay(
-                   RoundedRectangle(cornerRadius: 28)
-                       .stroke(Color.secondary.opacity(0.7), lineWidth: 1)
-               )
+        .background {
+            RoundedRectangle(cornerRadius: 28)
+                .fill(Color(.tertiarySystemBackground).opacity(0.80))
+                .shadow(color: .black.opacity(0.15), radius: 8, x: 0, y: 2)
+        }
         
     }
     //MARK: -Map + pin + suggestion
@@ -149,21 +154,25 @@ struct SetLocation: View {
                 .allowsHitTesting(false)
         }
      
-        //Center location button
-        .overlay(alignment: .bottomTrailing){
-            Button{
-                useCurrentLocation()
-            }label: {
-                Image(systemName: "location.fill")
-                    .font(.title3)
-                    .padding(12)
-                    .background(.regularMaterial)
-                    .clipShape(Circle())
-            }
-            .padding(12)
-        }
     }
     
+    //MARK: Current Location Button
+    
+    private var locationButton: some View{
+        
+           //Center location button
+               Button{
+                   useCurrentLocation()
+               }label: {
+                   Image(systemName: "location.fill")
+                       .font(.title3)
+                       .padding(12)
+                       .background(.regularMaterial)
+                       .clipShape(Circle())
+               }
+               .padding(12)
+           }
+  
     
     //MARK: -- Sugestions List
     private var suggestionsList: some View {
@@ -213,33 +222,62 @@ struct SetLocation: View {
     //MARK: -- Bottom panel
     private var bottomPanel: some View{
         VStack(alignment: .leading, spacing: 12) {
+            
+            //SMARK: Header
+            HStack(spacing: 8) {
+                Label("Selected location", systemImage: "mappin.and.ellipse")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.blue)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.blue.opacity(0.15))
+                    .clipShape(Capsule())
 
-        HStack(alignment: .top, spacing: 10){
-            
-            Image(systemName: selectedPlace == nil ? "mappin.slash" : "mappin.and.ellipse")
-                .foregroundStyle(.blue)
-            
-            
-            
-            Text(selectedPlace?.formattedAddress ?? "No location selected yet")
-                .font(.subheadline)
-                .foregroundStyle(selectedPlace == nil ? .secondary : .primary)
-            
-            Spacer()
-            
-            
-            if isResolving{
-                ProgressView()
+                Spacer()
+
+                if isResolving {
+                    ProgressView()
+                }
             }
+
+            //MARK: Address (street bigger, details smaller)
+                   VStack(alignment: .leading, spacing: 2) {
+                       Text(primaryLine)
+                           .font(.title3)
+                           .fontWeight(.semibold)
+                           .foregroundStyle(selectedPlace == nil ? .secondary : .primary)
+                           .lineLimit(2)
+
+                       Text(secondaryLine)
+                           .font(.subheadline)
+                           .foregroundStyle(.secondary)
+                           .lineLimit(2)
+                   }
+                   .frame(maxWidth: .infinity, alignment: .leading)
+
+           
+            //MARK: Hint
             
-        }
-        
+            if selectedPlace != nil{
+                
+                Divider()
+  
+                Label("Move the map to adjust the address", systemImage: "dot.scope")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                
+            }
+               
+       
+  //MARK: Confirm
         Button{
             guard let place = selectedPlace else {return}
             
             print("Ready to send: \(place)")
         }label:{
-            Text("Continue")
+            Text("Confirm Location")
                 .fontWeight(.semibold)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
@@ -250,13 +288,56 @@ struct SetLocation: View {
         .disabled(selectedPlace == nil)
         .opacity(selectedPlace == nil ? 0.5 : 1)
     }
-        
-        
+        .padding(20)
+           .frame(maxWidth: .infinity)
+           .environment(\.colorScheme, .dark)     // black panel: makes .primary white, .secondary light gray
+           .background {
+               UnevenRoundedRectangle(
+                   topLeadingRadius: 24,
+                   bottomLeadingRadius: 0,
+                   bottomTrailingRadius: 0,
+                   topTrailingRadius: 24
+               )
+               .fill(Color.black)
+               .overlay(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 24,
+                        bottomLeadingRadius: 0,
+                        bottomTrailingRadius: 0,
+                        topTrailingRadius: 24
+                    )
+                    .stroke(Color.white.opacity(0.12), lineWidth: 1)   // hairline edge, visible in dark mode
+                )
+                .shadow(color: .black.opacity(0.25), radius: 12, x: 0, y: -4)   // negative y casts the shadow upward
+               .ignoresSafeArea(edges: .bottom)   // black extends under the home indicator
+           }
         
     }
     
     
     //MARK: - Actions
+    
+    // Bigger line: "250 W 34th St"
+    private var primaryLine: String {
+        guard let place = selectedPlace else { return "Chose a location" }
+        return place.street ?? place.name
+    }
+
+    // Smaller line: "New York, NY 10119"
+    private var secondaryLine: String {
+        guard let place = selectedPlace else { return "Search for your address to get started" }
+
+        let cityState = [place.city, place.state]
+            .compactMap { $0 }
+            .joined(separator: ", ")
+
+        let line = [cityState, place.postalCode]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+
+        return line.isEmpty ? place.formattedAddress : line
+    }
     //User taps the sugestion
     private func select(_ suggestion: MKLocalSearchCompletion) async{
         
