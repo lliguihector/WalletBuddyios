@@ -15,7 +15,7 @@ import CoreLocation
 struct SetLocation: View {
     
     @EnvironmentObject var onboardingVM: AdminOnboardingViewModel
-    @EnvironmentObject var appViewmodel: AppViewModel
+    @EnvironmentObject var appViewModel: AppViewModel
     //Detects weather the app is in light or dark mode
     @Environment(\.colorScheme) private var colorScheme
 
@@ -45,6 +45,7 @@ struct SetLocation: View {
     
     var body: some View {
       
+        ZStack(alignment: .top){
         ZStack(alignment: .top){
             
             //MARK: Full Map Screen
@@ -82,14 +83,40 @@ struct SetLocation: View {
             }
             .animation(.easeInOut(duration: 0.2), value: searchFocused)
         }
+        .disabled(onboardingVM.isLoading)
 
-        
+           //MARK: Loading overlay
+           if onboardingVM.isLoading {
+               Color.black.opacity(0.3)
+                   .ignoresSafeArea()
+
+               LoadingSpinner()
+                   .scaleEffect(1.5)
+                   .padding(30)
+                   .background(.black)
+                   .tint(.white)
+                   .clipShape(RoundedRectangle(cornerRadius: 15))
+                   .frame(maxWidth: .infinity, maxHeight: .infinity)
+           }
+       }
+
+        //MARK: On Appear
         //.onAppear is a view lifecycle modifier that executes code when a view appears on the screen.
         .onAppear{
             //Ask user for location permission 
             locationManager.requestWhenInUseAuthorization()
+            onboardingVM.updateStep(from: appViewModel)
         }
-        //MARK: Navigation Modafiers
+        
+        
+        //MARK: Segue
+        .navigationDestination(isPresented: $navigateToBbBeaconsSetUp) {
+            BeaconSetup()
+                .environmentObject(onboardingVM)
+                .environmentObject(appViewModel)
+        }
+  
+        //MARK: Navigation
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
@@ -104,6 +131,13 @@ struct SetLocation: View {
                         .font(.subheadline).fontWeight(.semibold)
                 }
             }
+        }
+        
+        //MARK: Alert
+        .alert(onboardingVM.alertTitle, isPresented: $onboardingVM.showAlert) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(onboardingVM.errorMessage ?? "Something went wrong.")
         }
     }
         
@@ -294,7 +328,16 @@ struct SetLocation: View {
         Button{
             guard let place = selectedPlace else {return}
             
-            print("Ready to send: \(place)")
+            Task{
+                let success = await onboardingVM.registerOrganizationLocation(selectedPlace)
+                
+                if success{
+                    navigateToBbBeaconsSetUp = true
+                }
+            }
+          
+            
+            
         }label:{
             Text("Confirm Location")
                 .fontWeight(.semibold)

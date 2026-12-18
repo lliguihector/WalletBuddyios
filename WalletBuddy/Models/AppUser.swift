@@ -146,8 +146,23 @@ enum OnboardingStatus: String, Codable{
     case emailVerificationRequired = "email_verification_required"
     case organizationSetupRequired = "organization_setup_required"
     case organizationLocationRequired = "organization_location_required"
+    case organizationBeaconSetup = "organization_beacon_setup"
     case passwordResetRequired = "password_reset_required"
     case profileSetupRequired = "profile_setup_required"
     case completed = "completed"
+    
+    /// Progress bar position, nil if the status isn't shown in the progress bar
+     var stepNumber: Int? {
+         switch self {
+         case .invite:                       return 1
+         case .emailVerificationRequired:    return 2
+         case .organizationSetupRequired:    return 3
+         case .organizationLocationRequired: return 4
+         case .organizationBeaconSetup:      return 5
+         case .profileSetupRequired:         return 6
+         case .passwordResetRequired,
+              .completed:                    return nil
+         }
+     }
 }
 

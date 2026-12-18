@@ -216,12 +216,12 @@ struct CreateAdminAccountView: View {
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 2) {
                     
-                    Text("Step \(onboardingVM.currentStep) of \(onboardingVM.totalSteps)")
+                    Text("Step \(1) of \(onboardingVM.totalSteps)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     
                     ProgressView(
-                        value: Double(onboardingVM.currentStep),
+                        value: Double(1),
                         total: Double(onboardingVM.totalSteps)
                     )
                     .progressViewStyle(.linear)
@@ -231,13 +231,8 @@ struct CreateAdminAccountView: View {
             }
         }
         .tint(.black)
-        .alert(onboardingVM.alertTitle,
-               isPresented: $onboardingVM.showAlert) {
-            
-            Button("OK", role: .cancel) {
-                
-            }
-            
+        .alert(onboardingVM.alertTitle, isPresented: $onboardingVM.showAlert) {
+            Button("OK", role: .cancel) {}
         } message: {
             Text(onboardingVM.errorMessage ?? "Something went wrong.")
         }

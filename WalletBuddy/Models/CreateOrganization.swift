@@ -44,3 +44,14 @@ struct CreatedOrganization: Codable, Identifiable {
         case logoKey
     }
 }
+
+
+//MARK: - Update Organization Coordinates and address model
+
+
+struct UpdateOrganizationLocationRequest: Codable{
+    let latitude: Double
+    let longitude: Double
+    let address: Address?
+    
+}

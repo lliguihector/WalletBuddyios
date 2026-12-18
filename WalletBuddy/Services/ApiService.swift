@@ -703,7 +703,108 @@ final class ApiService {
         }
     }
 
+    
+    //MARK: - Update Organization Long, Lat, address
+    func updateOrganizationLocation(token: String, body: UpdateOrganizationLocationRequest) async -> Result<Void, APIError> {
+        
+        
+        
+        // MARK: - URL
+        guard let url = URL(string: Constants.UpdateOrganizationLocation) else {
+            return .failure(.invalidURL)
+        }
 
+        
+        var request = URLRequest(url: url)
+         request.httpMethod = "PATCH"
+         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+         request.timeoutInterval = 15
+
+         do {
+             request.httpBody = try JSONEncoder().encode(body)
+         } catch {
+             return .failure(.encodingError)
+         }
+
+         do {
+             let (data, response) = try await URLSession.shared.data(for: request)
+
+             guard let http = response as? HTTPURLResponse else {
+                 return .failure(.networkError(URLError(.badServerResponse)))
+             }
+
+             switch http.statusCode {
+             case 200...299:
+                 return .success(())          // saved; nothing to decode
+
+             case 401:
+                 return .failure(.unauthorized)
+
+             default:
+                 let message = try? JSONDecoder().decode(APIErrorResponse.self, from: data).message
+                 return .failure(.serverError(statusCode: http.statusCode, message: message))
+             }
+
+         } catch {
+             return .failure(.networkError(error))
+         }
+        
+        
+    }
+    
+    //MARK: - Claim Beacon
+    func claimBeacon(token: String, code: String) async -> Result<Beacon, APIError> {
+     
+        guard let url = URL(string: Constants.claimBeacon)else {
+            return .failure(.invalidURL)
+        }
+        
+        var request = URLRequest(url: url)
+         request.httpMethod = "PATCH"
+         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+         request.timeoutInterval = 15
+        
+        do {
+            request.httpBody = try JSONEncoder().encode(["claimCode": code])
+        } catch {
+            return .failure(.encodingError)
+        }
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+
+            guard let http = response as? HTTPURLResponse else {
+                return .failure(.networkError(URLError(.badServerResponse)))
+            }
+
+            switch http.statusCode {
+            case 200..<300:
+                do {
+                    let beacon = try JSONDecoder().decode(Beacon.self, from: data)
+                    return .success(beacon)
+                } catch {
+                    return .failure(.decodingError)
+                }
+
+            case 401:
+                return .failure(.unauthorized)
+
+            default:
+                // 400 invalid code, 403 not an admin, 404 not found, 409 already registered
+                let message = try? JSONDecoder().decode(APIErrorResponse.self, from: data).message
+                return .failure(.serverError(statusCode: http.statusCode, message: message))
+            }
+        } catch {
+            return .failure(.networkError(error))
+        }
+    }
+    
+    
+    
+    
+    
     //MARK: - CLOCK IN
     func sendLocationToDB(
         withToken token: String,
@@ -1143,4 +1244,19 @@ final class ApiService {
     }
 
  
+}
+
+extension APIError: LocalizedError{
+    
+    
+    var errorDescription: String?{
+        switch self {
+        case .invalidURL: return "Invalid URL"
+        case .encodingError: return "Encoding Error"
+        case .decodingError: return "Decoding Error"
+        case .networkError: return "Please Check your internet connection."
+        case .unauthorized: return "Your session has expired. Please log in again."
+        case .serverError(_, let message): return message ?? "An unexpected error occurred."
+        }
+    }
 }

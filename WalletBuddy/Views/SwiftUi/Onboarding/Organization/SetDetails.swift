@@ -205,6 +205,9 @@
                     }.padding(24)
                     
                 }
+                .onAppear(){
+                    onboardingVM.updateStep(from: appViewModel)
+                }
             //MARK: TextField on screen Tap Disabled
                 .onTapGesture {
                     focusedField = nil

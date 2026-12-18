@@ -22,7 +22,9 @@ struct ResumeOnboardingView: View {
             case .organizationSetupRequired:
                    SetDetails()
             case .organizationLocationRequired:
-                  SetLocation()
+                 SetLocation()
+            case .organizationBeaconSetup:
+                  BeaconSetup()
             case .passwordResetRequired:
                   LoginOptionsView()
             case .profileSetupRequired:

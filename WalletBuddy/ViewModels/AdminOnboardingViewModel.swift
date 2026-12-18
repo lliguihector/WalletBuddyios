@@ -225,8 +225,6 @@ private var isCheckingEmail = false
     
     
     //MARK: - Load industures
-
-
     func loadIndustries() async {
         print("loadIndustries called")
 
@@ -243,6 +241,7 @@ private var isCheckingEmail = false
         }
     }
     
+    //MARK: Send Organization Details
     func registerOrganization()async -> Bool{
         
         
@@ -300,10 +299,81 @@ private var isCheckingEmail = false
   
     }
     
-    
-    func registerOrganizationLocation()async{
+    //MARK: Send Organization Location to DB
+    func registerOrganizationLocation(_ place: PlaceResult?)async -> Bool{
+        
+        
+        //Validate
+        
+        guard let place = place else{
+            alertTitle = "Location Required"
+            errorMessage = "Chose your organization to continue."
+            showAlert = true
+            return false
+            
+        }
+        
+        
+        guard (-90...90).contains(place.latitude),
+                  (-180...180).contains(place.longitude) else {
+                alertTitle = "Invalid Location"
+                errorMessage = "That location isn't valid. Try choosing it again."
+                showAlert = true
+                return false
+            }
+
+        
+        //Loading state
+        isLoading = true
+        errorMessage = nil
+        defer {isLoading = false}
+
+        
+        do{
+            
+            //Get Firebase ID token
+            guard let idToken = try await firebaseAuthService.getIDToken(forceRefresh: true)
+            else{
+                
+                alertTitle = "Authentication Error"
+                errorMessage = "Authentication failed. Please log in again."
+                showAlert = true
+                
+                return false
+            }
+            
+            
+            //Build request from selected place
+            let body = UpdateOrganizationLocationRequest(latitude: place.latitude, longitude: place.longitude, address: Address(street: place.street, city: place.city, state: place.state, postalCode: place.postalCode, country: place.country))
+            
+            
+            //API CALL
+            let result = await apiService.updateOrganizationLocation(token: idToken, body: body)
+            
+            switch result{
+            case .success:
+                return true
+                
+                
+            case .failure(let error):
+                handleAPIError(error)
+                return false
+            }
+            
+        }catch{
+            alertTitle = "Error"
+                  errorMessage = "Unexpected error: \(error.localizedDescription)"
+                  showAlert = true
+            
+            
+            return false
+        }
         
     }
+    
+    //MARK: Claim Beacon
+    
+    
     
     
 
@@ -487,5 +557,11 @@ private var isCheckingEmail = false
         return true
     }
 
+    
+    //MARK: Current Step based on user onboarding step
+    
+    func updateStep(from appViewModel: AppViewModel) {
+        guard let step = appViewModel.userSession.user?.onboardingStatus?.stepNumber else { return }
+        currentStep = step
+    }
 }
-
