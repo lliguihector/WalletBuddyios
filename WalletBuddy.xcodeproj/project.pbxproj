@@ -265,6 +265,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = WalletBuddy/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Determit;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Determit needs camera access to scan beacon QR codes.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "This app uses your location ";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
@@ -295,6 +296,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = WalletBuddy/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Determit;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Determit needs camera access to scan beacon QR codes.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "This app uses your location ";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;

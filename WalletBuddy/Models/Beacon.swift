@@ -17,7 +17,7 @@ print(user1 == user2) // true*/
 import Foundation
 
 
-struct Beacon: Codable, Identifiable, Equatable{
+struct Beacon: Codable, Identifiable, Equatable, Hashable{
     let id: String
     let serialNumber: String
     let major: Int

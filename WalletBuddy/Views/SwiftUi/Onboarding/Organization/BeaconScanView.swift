@@ -49,6 +49,7 @@ struct BeaconScanView: View{
         .padding(.bottom, 12)
         .task {
             viewModel.onClaimed = onClaimed
+            viewModel.resetAfterClaim()
             await viewModel.refreshPermission()
             
         }
@@ -70,13 +71,13 @@ struct BeaconScanView: View{
                .toolbar {
                    ToolbarItem(placement: .principal) {
                        VStack(spacing: 2) {
-                           Text("Step \(onboardingVM.currentStep) of \(onboardingVM.totalSteps)")
+                           Text("Step \(6) of \(5)")
                                .font(.caption)
                                .foregroundStyle(.secondary)
 
                            ProgressView(
-                               value: Double(onboardingVM.currentStep),
-                               total: Double(onboardingVM.totalSteps)
+                               value: Double(5),
+                               total: Double(6)
                            )
                            .progressViewStyle(.linear)
                            .frame(width: 160)

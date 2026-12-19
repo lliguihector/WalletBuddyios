@@ -15,6 +15,10 @@ struct BeaconConnectedView: View {
     }
 }
 
+
+
+
+
 struct BeaconSetup: View {
     
     @EnvironmentObject var onboardingVM: AdminOnboardingViewModel
@@ -138,6 +142,17 @@ struct BeaconSetup: View {
         }
         .sheet(isPresented: $showShop) {
             BeaconSafariView(url: shopURL).ignoresSafeArea()
+        }
+        .navigationDestination(isPresented: $showScanner) {
+            BeaconScanView(
+                onClaimed: { beacon in
+                    claimedBeacon = beacon
+                },
+                onSkip: { skipBeacons() }
+            )
+        }
+        .navigationDestination(item: $claimedBeacon) { beacon in
+            BeaconConnectedView(beacon: beacon)
         }
        
         

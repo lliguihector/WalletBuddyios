@@ -40,7 +40,7 @@ final class BeaconScanViewModel: ObservableObject{
     private let apiService: ApiService
     private let firebaseAuthService: FirebaseAuthManager
     private var lastScan: (text: String, date: Date)?
-    
+    private var didClaim = false
     //Imitialization
     init(apiService: ApiService = .shared, firebaseAuthService: FirebaseAuthManager = .shared, ){
         self.apiService = apiService
@@ -60,7 +60,13 @@ final class BeaconScanViewModel: ObservableObject{
         }
     }
     
-    
+
+    func resetAfterClaim() {
+        if didClaim {
+            didClaim = false
+            state = .scanning
+        }
+    }
     //MARK: Camera permission
     ///Safe to call repeatedly (on appear, and when returning from settings).
     func refreshPermission() async{
@@ -83,7 +89,7 @@ final class BeaconScanViewModel: ObservableObject{
     }
     
     
-    //MARK: Scanning
+
     
     // MARK: Scanning
 
