@@ -18,6 +18,7 @@ enum BeaconCodeParser {
     /// From a scanned QR string: https://determit.com/b/<code>, or a bare code.
     /// Returns nil if it isn't one of your beacon QR codes.
     static func claimCode(fromQR text: String) -> String? {
+        print("Beacon Data Scanded String before parsing: \(text)")
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
         if let url = URL(string: trimmed), let scheme = url.scheme, !scheme.isEmpty {

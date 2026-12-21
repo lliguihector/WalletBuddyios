@@ -62,10 +62,10 @@ final class BeaconScanViewModel: ObservableObject{
     
 
     func resetAfterClaim() {
-        if didClaim {
-            didClaim = false
-            state = .scanning
-        }
+        guard didClaim else { return }
+        didClaim = false
+        manualCode = ""
+        state = .scanning
     }
     //MARK: Camera permission
     ///Safe to call repeatedly (on appear, and when returning from settings).
@@ -104,7 +104,9 @@ final class BeaconScanViewModel: ObservableObject{
 
           // Parse: pull the claim code out of the QR link
           guard let code = BeaconCodeParser.claimCode(fromQR: text) else {
+           
               fail("That's not a Determit beacon. Try again, or enter the code manually.",
+                  
                    fromManualEntry: false)
               return
           }

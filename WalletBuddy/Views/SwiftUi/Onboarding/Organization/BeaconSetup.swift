@@ -8,15 +8,6 @@
 import SwiftUI
 import SafariServices
 
-struct BeaconConnectedView: View {
-    let beacon: Beacon
-    var body: some View {
-        Text("Beacon \(beacon.serialNumber) connected")
-    }
-}
-
-
-
 
 
 struct BeaconSetup: View {
@@ -34,7 +25,7 @@ struct BeaconSetup: View {
     
     
     // Replace with your storefront URL
-    private let shopURL = URL(string: "https://apple.com/beacons")!
+    private let shopURL = URL(string: "https://determit.com")!
 
     var body: some View {
         
@@ -152,8 +143,11 @@ struct BeaconSetup: View {
             )
         }
         .navigationDestination(item: $claimedBeacon) { beacon in
-            BeaconConnectedView(beacon: beacon)
+            BeaconConnectedView(beacon: beacon, onContinue: {
+                continueFromBeacons()
+            })
         }
+    
        
         
         //MARK: Navigation
@@ -191,6 +185,9 @@ struct BeaconSetup: View {
     private func skipBeacons() {
         // TODO: advance to the next onboarding step using your
         // AdminOnboardingViewModel's existing step/navigation method
+    }
+    private func continueFromBeacons() {
+        // TODO: advance to the next onboarding step
     }
 }
 

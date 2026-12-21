@@ -761,7 +761,7 @@ final class ApiService {
         }
         
         var request = URLRequest(url: url)
-         request.httpMethod = "PATCH"
+         request.httpMethod = "POST"
          request.setValue("application/json", forHTTPHeaderField: "Content-Type")
          request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
          request.timeoutInterval = 15
@@ -783,6 +783,7 @@ final class ApiService {
             case 200..<300:
                 do {
                     let beacon = try JSONDecoder().decode(Beacon.self, from: data)
+                    print("Beacon Successfully claimed API Respond with: \(beacon)")
                     return .success(beacon)
                 } catch {
                     return .failure(.decodingError)
@@ -793,6 +794,7 @@ final class ApiService {
 
             default:
                 // 400 invalid code, 403 not an admin, 404 not found, 409 already registered
+                print("Claim failed:", http.statusCode, String(data: data, encoding: .utf8) ?? "")
                 let message = try? JSONDecoder().decode(APIErrorResponse.self, from: data).message
                 return .failure(.serverError(statusCode: http.statusCode, message: message))
             }
@@ -802,7 +804,61 @@ final class ApiService {
     }
     
     
-    
+    //MARK: - Update Beacon (name, icon)
+    func updateBeacon(token: String, id: String, body: UpdateBeaconRequest) async -> Result<Beacon, APIError> {
+    print("Beacon Update Icond and Name Endpoint Called: ID:\(id) body:\(body)")
+        // ADJUST: Constants.beacons should be "<your base URL>/api/beacons" (no trailing slash)
+        guard let url = URL(string: "\(Constants.UpdateBeaconNameAndIcon)/\(id)") else {
+            print("URL Error")
+            return .failure(.invalidURL)
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "PATCH"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 15
+
+        do {
+            request.httpBody = try JSONEncoder().encode(body)
+        } catch {
+            print("Encoding Error")
+            return .failure(.encodingError)
+           
+        }
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+
+            guard let http = response as? HTTPURLResponse else {
+                return .failure(.networkError(URLError(.badServerResponse)))
+            }
+
+            switch http.statusCode {
+            case 200..<300:
+                do {
+                    let beacon = try JSONDecoder().decode(Beacon.self, from: data)
+                    return .success(beacon)
+                } catch {
+                    print("Decoding Error")
+                    return .failure(.decodingError)
+                }
+
+            case 401:
+                print("Unauthorized Error")
+                return .failure(.unauthorized)
+
+            default:
+                // 400 invalid value, 403 not an admin, 404 not found
+                let message = try? JSONDecoder().decode(APIErrorResponse.self, from: data).message
+                return .failure(.serverError(statusCode: http.statusCode, message: message))
+            }
+        } catch {
+            print("Network Error \(error)")
+            return .failure(.networkError(error))
+        }
+    }
+
     
     
     //MARK: - CLOCK IN
@@ -912,75 +968,7 @@ final class ApiService {
             return .failure(.networkError(error))
         }
     }
-//    func sendLocationToDB(withToken token: String, latitude: Double, longitude: Double, device: DeviceCheckInInfo) async -> Result<APIResponse, APIError>{
-//        
-//        guard let url = URL(string:Constants.checkInEndPoint)else{
-//            return .failure(.invalidURL)
-//        }
-//
-//        let body = CheckInRequest(
-//            lat: latitude,
-//            lng: longitude,
-//            device: device
-//        )
-//        
-//        let httpBody: Data
-//        
-//        do{
-//            httpBody = try JSONEncoder().encode(body)
-//        }catch{
-//            return .failure(.encodingError)
-//        }
-//        
-//        var request = URLRequest(url: url)
-//        request.httpMethod = "POST"
-//        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-//        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-//        request.httpBody = httpBody
-//      
-//        do{
-//            let(data, response) = try await URLSession.shared.data(for: request)
-//            
-//            guard let httpResponse = response as? HTTPURLResponse else{
-//                return .failure(.serverError(statusCode: -1, message: "Invalid response"))
-//            }
-//            
-//            //handle unauthorized
-//     
-//            if httpResponse.statusCode == 401{
-//                return .failure(.unauthorized)
-//            }
-//            
-//            //Handle other server errors 
-//            guard (200...299).contains(httpResponse.statusCode)else{
-//                
-//                if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self,from: data){
-//                    return .failure(.serverError(statusCode: httpResponse.statusCode, message: errorResponse.error))
-//                }else{
-//                    let message = String(data: data, encoding: .utf8) ?? "Unknown error"
-//                    return .failure(.serverError(statusCode: httpResponse.statusCode, message: message))
-//                }
-//              
-//            }
-//            
-//            
-//            let decoder = JSONDecoder()
-//            decoder.dataDecodingStrategy = .base64
-//            let decodedResponse = try decoder.decode(APIResponse.self, from: data)
-//            return .success(decodedResponse)
-//            
-//            
-//            
-//        }catch let decodingError as DecodingError{
-//            
-//            print("Decoding error: \(decodingError)")
-//            return .failure(.decodingError)
-//        }catch{
-//            print("Network error: \(error)")
-//            return .failure(.networkError(error))
-//        }
-//  
-//    }
+
 
     // MARK: - CLOCK OUT
     func checkout(firebaseIDToken: String,latitude: Double,longitude: Double,device: DeviceCheckInInfo) async -> Result<APIResponse, APIError> {
@@ -1245,6 +1233,11 @@ final class ApiService {
 
  
 }
+
+
+
+
+
 
 extension APIError: LocalizedError{
     

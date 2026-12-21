@@ -10,8 +10,8 @@ struct Constants {
     static let appName = "WalletBuddy"
     
     
-static let apiBaseURL = "https://determitapi-709b9bad1b56.herokuapp.com"
-//static let apiBaseURL = "http://localhost:3000"
+//static let apiBaseURL = "https://determitapi-709b9bad1b56.herokuapp.com"
+static let apiBaseURL = "http://localhost:3000"
     
     //MARK: LOGIN/LOGOUT/STATE
 static let checkInOrCreateEndPoint = "\(apiBaseURL)/user/check-or-create"
@@ -22,8 +22,10 @@ static let resendEmailVerificationEndPoint = "\(apiBaseURL)/user/api/auth/resend
 static let createOrganizationEndPoint = "\(apiBaseURL)/organization/api/organizations"
 static let uploadImageEndPoint = "\(apiBaseURL)/organization/:organizationId/logo/upload-url"
     static let UpdateOrganizationLocation = "\(apiBaseURL)/organization/api/setOrganizationLocation"
-    static let claimBeacon = "\(apiBaseURL)/organization/api/setOrganizationLocation"
+    static let claimBeacon = "\(apiBaseURL)/beacon/api/beacons/claim"
     
+    static let UpdateBeaconNameAndIcon = "\(apiBaseURL)/beacon/api/beacons"
+   
     //MARK: -- EMPLOYEE
     //CHEKIN
     static let checkInEndPoint = "\(apiBaseURL)/checkin/checkin"

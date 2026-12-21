@@ -68,23 +68,8 @@ struct BeaconScanView: View{
                //MARK: Navigation
                .navigationTitle("Scan Beacon")
                .navigationBarTitleDisplayMode(.inline)
-               .toolbar {
-                   ToolbarItem(placement: .principal) {
-                       VStack(spacing: 2) {
-                           Text("Step \(6) of \(5)")
-                               .font(.caption)
-                               .foregroundStyle(.secondary)
-
-                           ProgressView(
-                               value: Double(5),
-                               total: Double(6)
-                           )
-                           .progressViewStyle(.linear)
-                           .frame(width: 160)
-                           .tint(.blue)
-                       }
-                   }
-               }
+             
+       
         
     }
     
