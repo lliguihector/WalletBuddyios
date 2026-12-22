@@ -96,7 +96,7 @@ struct MainView: View {
                         NavigationLink {
                             MessagesView()
                         } label: {
-                            Image(systemName: "paperplane")
+                            Image(systemName: "ellipsis.message.fill")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(.primary)
                                 .frame(width: 36, height: 36)
