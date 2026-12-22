@@ -11,17 +11,15 @@ import SafariServices
 
 struct BeaconScanView: View{
     
-    
-    @EnvironmentObject var onboardingVM: AdminOnboardingViewModel
+
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var viewModel = BeaconScanViewModel()
     @State private var showShop = false
     
     
-    
-    var onClaimed: (Beacon) -> Void
-    var onSkip: () -> Void
-    
+    var onContinue: () -> Void
+    var onSkip: (() -> Void)? = nil
+    @State private var claimedBeacon: Beacon?
     // Replace with your storefront URL
       private let shopURL = URL(string: "https://determit.com")!
     
@@ -48,7 +46,7 @@ struct BeaconScanView: View{
         .padding(.top, 12)
         .padding(.bottom, 12)
         .task {
-            viewModel.onClaimed = onClaimed
+            viewModel.onClaimed = { beacon in claimedBeacon = beacon }
             viewModel.resetAfterClaim()
             await viewModel.refreshPermission()
             
@@ -57,6 +55,11 @@ struct BeaconScanView: View{
                .onChange(of: scenePhase) { _, phase in
                    if phase == .active {
                        Task { await viewModel.refreshPermission() }
+                   }
+               }
+               .onChange(of: claimedBeacon) { _, newValue in
+                   if newValue == nil {
+                       viewModel.resetAfterClaim()
                    }
                }
                .sheet(isPresented: $viewModel.showManualEntry) {
@@ -68,8 +71,9 @@ struct BeaconScanView: View{
                //MARK: Navigation
                .navigationTitle("Scan Beacon")
                .navigationBarTitleDisplayMode(.inline)
-             
-       
+               .navigationDestination(item: $claimedBeacon) { beacon in
+                   BeaconConnectedView(beacon: beacon, onContinue: onContinue)
+               }
         
     }
     
@@ -236,14 +240,16 @@ struct BeaconScanView: View{
              }
              .disabled(viewModel.state == .claiming)
 
-             Button(action: onSkip) {
-                 Text("Skip for now")
-                     .font(.subheadline)
-                     .foregroundStyle(Color(.secondaryLabel))
-                     .frame(maxWidth: .infinity)
-                     .frame(height: 40)
+             if let onSkip {
+                 Button(action: onSkip) {
+                     Text("Skip for now")
+                         .font(.subheadline)
+                         .foregroundStyle(Color(.secondaryLabel))
+                         .frame(maxWidth: .infinity)
+                         .frame(height: 40)
+                 }
+                 .disabled(viewModel.state == .claiming)
              }
-             .disabled(viewModel.state == .claiming)
 
              HStack(spacing: 4) {
                  Text("Don't have a beacon?")

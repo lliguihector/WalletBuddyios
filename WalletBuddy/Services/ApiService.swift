@@ -803,7 +803,6 @@ final class ApiService {
         }
     }
     
-    
     //MARK: - Update Beacon (name, icon)
     func updateBeacon(token: String, id: String, body: UpdateBeaconRequest) async -> Result<Beacon, APIError> {
     print("Beacon Update Icond and Name Endpoint Called: ID:\(id) body:\(body)")
@@ -859,7 +858,56 @@ final class ApiService {
         }
     }
 
+    //MARK: - Complete Admin Onboarding step set onboardingStatus = .completed
+    func completeOnboarding(token: String) async -> Result<Void, APIError>{
+        
+        guard let url = URL(string: Constants.completeOnboarding)else{
+            return .failure(.invalidURL)
+        }
+        
+        var request = URLRequest(url: url)
+                request.httpMethod = "PATCH"
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                request.timeoutInterval = 15
+        
+        
+        
+        do{
+            
+            let (data, response) = try await URLSession.shared.data(for: request)
+            
+            
+            guard let http = response as? HTTPURLResponse else{
+                return .failure(.networkError(URLError(.badServerResponse)))
+            }
+            
+            switch http.statusCode{
+            case 200..<300:
+                return .success(())
+            case 401: return .failure(.unauthorized)
+                
+                
+                
+            default:
+                
+                let message = try? JSONDecoder().decode(APIErrorResponse.self, from: data).message
+                               return .failure(.serverError(statusCode: http.statusCode, message: message))
+                
+            }
+            
+            
+        }catch{
+            return .failure(.networkError(error))
+        }
+        
+        
+    }
     
+    
+    
+    
+    //MARK: - DASHBOARD
     
     //MARK: - CLOCK IN
     func sendLocationToDB(

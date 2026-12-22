@@ -19,7 +19,7 @@ struct BeaconSetup: View {
     
     
     @State private var showScanner = false
-    @State private var claimedBeacon: Beacon?
+ 
     
     
     
@@ -136,18 +136,11 @@ struct BeaconSetup: View {
         }
         .navigationDestination(isPresented: $showScanner) {
             BeaconScanView(
-                onClaimed: { beacon in
-                    claimedBeacon = beacon
-                },
+                onContinue: { continueFromBeacons() },
                 onSkip: { skipBeacons() }
             )
         }
-        .navigationDestination(item: $claimedBeacon) { beacon in
-            BeaconConnectedView(beacon: beacon, onContinue: {
-                continueFromBeacons()
-            })
-        }
-    
+
        
         
         //MARK: Navigation
@@ -173,6 +166,11 @@ struct BeaconSetup: View {
                 }
             }
             .tint(.black)
+            .alert(onboardingVM.alertTitle, isPresented: $onboardingVM.showAlert) {
+                  Button("OK", role: .cancel) { }
+              } message: {
+                  Text(onboardingVM.errorMessage ?? "")
+              }
 
     }
     
@@ -183,12 +181,24 @@ struct BeaconSetup: View {
     }
     
     private func skipBeacons() {
-        // TODO: advance to the next onboarding step using your
-        // AdminOnboardingViewModel's existing step/navigation method
+        finishBeaconStep()
     }
+    
     private func continueFromBeacons() {
-        // TODO: advance to the next onboarding step
+    finishBeaconStep()
     }
+    
+
+    private func finishBeaconStep(){
+        Task{
+            let success = await onboardingVM.completeBeaconSetup()
+            
+            if success{
+                await appViewModel.handleLoginSuccess()
+            }
+        }
+    }
+
 }
 
 //MARK: - Info row
@@ -217,7 +227,13 @@ private struct BeaconInfoRow: View {
             }
         }
     }
+    
+    
+    
+    
+    
 }
+
 
 //MARK: - In-app browser for the shop link
 

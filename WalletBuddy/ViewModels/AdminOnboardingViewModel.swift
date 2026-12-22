@@ -126,7 +126,7 @@ class AdminOnboardingViewModel: ObservableObject{
         }
         
     }
-private var isCheckingEmail = false
+    private var isCheckingEmail = false
     
     //MARK: - Verify Email
     func verifyEmail(silent: Bool = false)async{
@@ -371,11 +371,57 @@ private var isCheckingEmail = false
         
     }
     
-    //MARK: Claim Beacon
+    //MARK: Claim Beacon - The code lives in BeaconViewModel
     
-    
-    
-    
+    //MARK: - Complte Onboarding step
+    func completeBeaconSetup() async -> Bool{
+        
+        isLoading = true
+        errorMessage = nil
+        defer {isLoading = false}
+        
+        do{
+            
+            //Get Firebase ID token
+            guard let idToken = try await firebaseAuthService.getIDToken(forceRefresh: true)
+            else{
+                
+                alertTitle = "Authentication Error"
+                errorMessage = "Authentication failed. Please log in again."
+                showAlert = true
+                
+                return false
+            }
+            
+            //API Call
+            let result = await apiService.completeOnboarding(token: idToken)
+            
+            
+            switch result {
+                
+            case .success:
+                return true
+                
+            case .failure(let error):
+                handleAPIError(error)
+                
+                
+                return false
+                
+                
+                
+            }
+            
+            
+            
+        }catch{
+            alertTitle = "Error"
+            errorMessage = "Unexpected error: \(error.localizedDescription)"
+            showAlert = true
+            return false
+            
+        }
+    }
 
     //MARK: Helper Functions
     //Validate user client side input

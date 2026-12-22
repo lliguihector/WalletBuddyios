@@ -60,13 +60,13 @@ final class BeaconScanViewModel: ObservableObject{
         }
     }
     
-
+    //Reset QR Scanner after Claiming beacon
     func resetAfterClaim() {
-        guard didClaim else { return }
-        didClaim = false
+        guard state == .claiming else { return }
         manualCode = ""
         state = .scanning
     }
+    
     //MARK: Camera permission
     ///Safe to call repeatedly (on appear, and when returning from settings).
     func refreshPermission() async{

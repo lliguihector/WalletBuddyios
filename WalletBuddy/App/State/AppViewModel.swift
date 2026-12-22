@@ -183,7 +183,7 @@ class AppViewModel: ObservableObject {
     
     
     
-    //MARK: - Navigate user based on onboardingState
+    //MARK: - Navigate user based on onboardingState AKA REFRESH USER
     func handleLoginSuccess(forceRefresh: Bool = false) async {
         await syncAppUser(forceRefresh: forceRefresh)
 

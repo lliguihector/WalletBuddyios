@@ -548,7 +548,7 @@ private extension HomeTabView {
             LocationEligibilityView()
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: "location.fill")
+                Image(systemName: "location.circle")
                     .font(.subheadline)
 
                 Text("Check Location")

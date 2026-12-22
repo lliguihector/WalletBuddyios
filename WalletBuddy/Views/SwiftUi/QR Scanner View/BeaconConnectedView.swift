@@ -27,7 +27,7 @@ enum BeaconIcons{
 
 struct BeaconConnectedView: View {
 
-    @EnvironmentObject var onboardingVM: AdminOnboardingViewModel
+
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: BeaconConnectedViewModel
 
